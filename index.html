@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FilterGuard — Monitoring Filter Mesin Mixing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f7fb;--surface:#ffffff;--surface-2:#f8fafc;
+  --border:#e2e8f0;--border-strong:#cbd5e1;
+  --text:#0f172a;--text-dim:#64748b;--text-faint:#94a3b8;
+  --primary:#4f46e5;--primary-2:#7c3aed;--accent:#0891b2;
+  --success:#059669;--warning:#d97706;--danger:#dc2626;
+  --grad-primary:linear-gradient(135deg,#4f46e5 0%,#7c3aed 50%,#db2777 100%);
+  --grad-accent:linear-gradient(135deg,#06b6d4 0%,#4f46e5 100%);
+  --grad-success:linear-gradient(135deg,#059669 0%,#06b6d4 100%);
+  --grad-warning:linear-gradient(135deg,#f59e0b 0%,#dc2626 100%);
+  --grad-incoming:linear-gradient(135deg,#0284c7 0%,#0891b2 100%);
+  --shadow-sm:0 1px 3px rgba(15,23,42,0.06),0 1px 2px rgba(15,23,42,0.04);
+  --shadow:0 10px 30px -10px rgba(15,23,42,0.15);
+  --shadow-lg:0 20px 50px -15px rgba(15,23,42,0.2);
+  --radius:16px;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;position:relative}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(circle at 5% 5%, rgba(79,70,229,0.07), transparent 45%),radial-gradient(circle at 95% 10%, rgba(124,58,237,0.06), transparent 45%),radial-gradient(circle at 50% 100%, rgba(6,182,212,0.05), transparent 50%);pointer-events:none;z-index:0}
+#app{position:relative;z-index:1}
+
+#loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.login-card{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:44px 36px;box-shadow:var(--shadow-lg);animation:slideUp .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.login-brand{display:flex;align-items:center;gap:14px;margin-bottom:8px;justify-content:center}
+.login-logo{width:52px;height:52px;border-radius:16px;background:var(--grad-primary);display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 12px 30px -8px rgba(79,70,229,0.5)}
+.login-brand h1{font-size:1.6rem;font-weight:800;letter-spacing:-0.5px}
+.login-sub{text-align:center;color:var(--text-dim);font-size:.92rem;margin-bottom:32px}
+.login-tabs{display:flex;background:var(--surface-2);border-radius:12px;padding:5px;margin-bottom:26px;border:1px solid var(--border)}
+.login-tab{flex:1;padding:11px;border:none;background:transparent;color:var(--text-dim);font-weight:600;font-size:.9rem;border-radius:8px;cursor:pointer;transition:.2s;font-family:inherit}
+.login-tab.active{background:var(--grad-primary);color:#fff;box-shadow:0 6px 20px -6px rgba(79,70,229,0.5)}
+.form-field{margin-bottom:18px}
+.form-field label{display:block;font-size:.78rem;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+.form-field input,.form-field select{width:100%;padding:13px 16px;background:var(--surface);border:1.5px solid var(--border-strong);border-radius:10px;color:var(--text);font-size:.95rem;transition:.2s;outline:none;font-family:inherit}
+.form-field input:focus,.form-field select:focus{border-color:var(--primary);box-shadow:0 0 0 4px rgba(79,70,229,0.1)}
+.form-field input::placeholder{color:var(--text-faint)}
+.btn{padding:12px 22px;border:none;border-radius:10px;font-weight:700;font-size:.92rem;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:inherit}
+.btn-primary{background:var(--grad-primary);color:#fff;box-shadow:0 8px 20px -8px rgba(79,70,229,0.5)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 12px 25px -8px rgba(79,70,229,0.6)}
+.btn-secondary{background:var(--surface);color:var(--text);border:1.5px solid var(--border-strong)}
+.btn-secondary:hover{background:var(--surface-2);border-color:var(--text-dim)}
+.btn-danger{background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff}
+.btn-danger:hover{transform:translateY(-1px)}
+.btn-success{background:var(--grad-success);color:#fff;box-shadow:0 8px 20px -8px rgba(5,150,105,0.5)}
+.btn-success:hover{transform:translateY(-1px)}
+.btn-incoming{background:var(--grad-incoming);color:#fff;box-shadow:0 8px 20px -8px rgba(2,132,199,0.5)}
+.btn-incoming:hover{transform:translateY(-1px)}
+.btn-block{width:100%}
+.btn-sm{padding:7px 14px;font-size:.8rem;border-radius:8px}
+.btn-xs{padding:6px 10px;font-size:.75rem;border-radius:7px}
+.btn-icon{padding:8px 10px;background:var(--surface);border:1.5px solid var(--border-strong);border-radius:8px;cursor:pointer;font-size:14px;transition:.15s;color:var(--text-dim);display:inline-flex;align-items:center;justify-content:center}
+.btn-icon:hover{background:var(--surface-2);color:var(--text);border-color:var(--text-dim)}
+
+#mainApp{display:none;min-height:100vh;padding:20px 24px 40px}
+.topbar{max-width:1360px;margin:0 auto 22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 22px;box-shadow:var(--shadow-sm)}
+.topbar-brand{display:flex;align-items:center;gap:14px}
+.topbar-logo{width:42px;height:42px;border-radius:12px;background:var(--grad-primary);display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 8px 20px -8px rgba(79,70,229,0.5)}
+.topbar-brand h1{font-size:1.15rem;font-weight:800;letter-spacing:-0.4px}
+.topbar-brand span{font-size:.76rem;color:var(--text-dim);font-weight:500}
+.user-box{display:flex;align-items:center;gap:12px}
+.user-info{text-align:right}
+.user-info .name{font-weight:700;font-size:.9rem}
+.user-info .nik{font-size:.72rem;color:var(--text-dim);font-family:monospace}
+.avatar{width:40px;height:40px;border-radius:11px;background:var(--grad-accent);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;color:#fff}
+.container{max-width:1360px;margin:0 auto}
+
+.tabs{display:flex;gap:6px;margin-bottom:22px;background:var(--surface);padding:5px;border-radius:12px;border:1px solid var(--border);overflow-x:auto;box-shadow:var(--shadow-sm)}
+.tab-btn{padding:11px 20px;border:none;background:transparent;color:var(--text-dim);font-weight:600;font-size:.88rem;border-radius:8px;cursor:pointer;transition:.2s;white-space:nowrap;font-family:inherit}
+.tab-btn.active{background:var(--grad-primary);color:#fff;box-shadow:0 6px 15px -6px rgba(79,70,229,0.5)}
+.tab-btn:not(.active):hover{color:var(--text);background:var(--surface-2)}
+.tab-pane{display:none;animation:fade .3s}
+.tab-pane.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px 26px;margin-bottom:20px;box-shadow:var(--shadow-sm)}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.card-title{font-size:1.05rem;font-weight:800;letter-spacing:-0.3px;display:flex;align-items:center;gap:10px}
+.card-title .icon{width:32px;height:32px;border-radius:9px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-size:15px;border:1px solid var(--border)}
+.card-sub{font-size:.82rem;color:var(--text-dim);margin-top:4px}
+
+.form-row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.form-row .form-field{margin-bottom:0;flex:1 1 180px;min-width:160px}
+.form-row .form-field.narrow{flex:0 0 auto;min-width:0}
+
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:20px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;position:relative;overflow:hidden;transition:.25s;box-shadow:var(--shadow-sm)}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--grad-primary)}
+.stat-card.success::before{background:var(--grad-success)}
+.stat-card.warning::before{background:var(--grad-warning)}
+.stat-card.accent::before{background:var(--grad-accent)}
+.stat-card.incoming::before{background:var(--grad-incoming)}
+.stat-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.stat-icon{width:42px;height:42px;border-radius:11px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-size:19px;margin-bottom:12px;border:1px solid var(--border)}
+.stat-label{font-size:.75rem;color:var(--text-dim);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.stat-value{font-size:1.75rem;font-weight:800;margin-top:5px;letter-spacing:-.8px}
+.stat-value small{font-size:.85rem;font-weight:600;color:var(--text-dim)}
+
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+
+.filter-card{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:18px;transition:.2s}
+.filter-card:hover{border-color:var(--border-strong);background:var(--surface)}
+.filter-card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;gap:10px}
+.filter-name{font-weight:800;font-size:1rem;letter-spacing:-.2px}
+.filter-max{font-size:.73rem;color:var(--text-dim);margin-top:3px}
+.status-badge{padding:5px 12px;border-radius:20px;font-size:.72rem;font-weight:700;white-space:nowrap;text-transform:uppercase;letter-spacing:.4px}
+.status-badge.ok{background:rgba(5,150,105,0.1);color:#047857;border:1px solid rgba(5,150,105,0.3)}
+.status-badge.warn{background:rgba(217,119,6,0.1);color:#b45309;border:1px solid rgba(217,119,6,0.3)}
+.status-badge.critical{background:rgba(220,38,38,0.1);color:#b91c1c;border:1px solid rgba(220,38,38,0.3)}
+.progress{height:10px;background:#e2e8f0;border-radius:20px;overflow:hidden;margin-top:10px}
+.progress-bar{height:100%;border-radius:20px;background:var(--grad-success);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.progress-bar.warn{background:var(--grad-warning)}
+.progress-bar.critical{background:linear-gradient(135deg,#dc2626,#b91c1c)}
+.progress-meta{display:flex;justify-content:space-between;font-size:.75rem;color:var(--text-dim);margin-top:8px;font-weight:500}
+.filter-stock-row{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);font-size:.8rem}
+.filter-stock-row .stock-num{font-weight:800;color:var(--primary)}
+
+.table-wrap{overflow-x:auto;margin-top:6px;border-radius:12px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+thead{background:var(--surface-2)}
+th{text-align:left;padding:13px 16px;font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text-dim);white-space:nowrap;border-bottom:1px solid var(--border)}
+td{padding:13px 16px;border-bottom:1px solid var(--border);color:var(--text)}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--surface-2)}
+.empty-row{text-align:center;padding:40px 20px;color:var(--text-faint);font-style:italic}
+
+.badge{display:inline-block;padding:4px 12px;background:rgba(79,70,229,0.08);color:var(--primary);border:1px solid rgba(79,70,229,0.25);border-radius:20px;font-size:.72rem;font-weight:700;font-family:monospace}
+.mono{font-family:monospace;letter-spacing:.5px}
+.pill-stock{display:inline-block;padding:4px 10px;border-radius:20px;font-size:.75rem;font-weight:700;background:rgba(5,150,105,0.1);color:#047857;border:1px solid rgba(5,150,105,0.25)}
+.pill-stock.low{background:rgba(217,119,6,0.1);color:#b45309;border-color:rgba(217,119,6,0.3)}
+.pill-stock.critical{background:rgba(220,38,38,0.1);color:#b91c1c;border-color:rgba(220,38,38,0.3)}
+.pill-qty{display:inline-block;padding:4px 10px;border-radius:20px;font-size:.75rem;font-weight:800;background:rgba(2,132,199,0.1);color:#0369a1;border:1px solid rgba(2,132,199,0.3)}
+
+.batch-inputs{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.batch-input-row{display:flex;gap:8px;align-items:center}
+.batch-input-row input{flex:1;padding:11px 14px;background:var(--surface);border:1.5px solid var(--border-strong);border-radius:9px;color:var(--text);font-size:.9rem;outline:none;font-family:monospace;letter-spacing:.5px;text-transform:uppercase;transition:.15s}
+.batch-input-row input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,0.1)}
+.batch-input-row .num-badge{min-width:28px;height:28px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;color:var(--text-dim);flex-shrink:0}
+.batch-summary{font-size:.82rem;color:var(--text-dim);padding:8px 12px;background:var(--surface-2);border-left:3px solid var(--primary);border-radius:6px;margin-top:12px}
+.batch-summary strong{color:var(--primary);font-size:1rem}
+
+.toast{position:fixed;bottom:26px;right:26px;padding:13px 20px;border-radius:12px;background:var(--text);color:#fff;font-weight:600;font-size:.88rem;box-shadow:var(--shadow-lg);opacity:0;transform:translateY(20px);transition:.3s;pointer-events:none;z-index:9999;display:flex;align-items:center;gap:10px;max-width:400px}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast .dot{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 10px #4ade80;flex-shrink:0}
+.toast.error .dot{background:#f87171;box-shadow:0 0 10px #f87171}
+
+.banner{max-width:440px;margin:0 auto 16px;padding:12px 18px;border-radius:10px;background:#fef3c7;border:1px solid #fcd34d;color:#92400e;font-size:.82rem;display:none;align-items:center;gap:10px;font-weight:500}
+.banner.show{display:flex}
+.info-note{font-size:.8rem;color:var(--text-dim);padding:10px 14px;background:var(--surface-2);border-left:3px solid var(--primary);border-radius:6px;margin-top:12px}
+.info-note.incoming{border-left-color:#0891b2;background:rgba(2,132,199,0.05)}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,0.5);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:10000;padding:20px;animation:fadeIn .2s}
+.modal-overlay.show{display:flex}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:var(--surface);border-radius:18px;width:100%;max-width:480px;box-shadow:var(--shadow-lg);animation:modalIn .25s cubic-bezier(.2,.8,.2,1);max-height:90vh;overflow-y:auto}
+@keyframes modalIn{from{opacity:0;transform:scale(0.96) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal-head{padding:20px 24px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.modal-title{font-size:1.1rem;font-weight:800;letter-spacing:-.3px}
+.modal-close{background:none;border:none;font-size:1.5rem;color:var(--text-dim);cursor:pointer;padding:0;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;line-height:1}
+.modal-close:hover{background:var(--surface-2);color:var(--text)}
+.modal-body{padding:18px 24px 24px}
+.modal-body p{color:var(--text-dim);font-size:.9rem;line-height:1.55;margin-bottom:14px}
+.modal-field{margin-bottom:14px}
+.modal-field label{display:block;font-size:.75rem;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.modal-field input,.modal-field textarea{width:100%;padding:11px 14px;background:var(--surface-2);border:1.5px solid var(--border-strong);border-radius:9px;color:var(--text);font-size:.9rem;outline:none;font-family:inherit;transition:.15s}
+.modal-field input:focus,.modal-field textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,0.1);background:var(--surface)}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+
+@media (max-width:640px){
+  #mainApp{padding:14px}
+  .card{padding:18px 16px}
+  .login-card{padding:32px 24px}
+  .stat-value{font-size:1.5rem}
+  .modal-actions{flex-direction:column-reverse}
+  .modal-actions .btn{width:100%}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div id="loginScreen">
+  <div style="width:100%;max-width:440px">
+    <div id="storageBanner" class="banner" style="max-width:none">⚠️ Mode preview: data tidak tersimpan permanen.</div>
+    <div class="login-card">
+      <div class="login-brand"><div class="login-logo">⚙️</div><h1>FilterGuard</h1></div>
+      <p class="login-sub">Monitoring Filter Mesin Mixing</p>
+      <div class="login-tabs">
+        <button type="button" class="login-tab active" data-auth="login">Masuk</button>
+        <button type="button" class="login-tab" data-auth="register">Registrasi</button>
+      </div>
+      <div id="loginForm">
+        <div class="form-field"><label>NIK</label><input type="text" id="loginNik" placeholder="Masukkan NIK"></div>
+        <button type="button" id="loginBtn" class="btn btn-primary btn-block">🚀 Masuk</button>
+        <p style="text-align:center;font-size:.78rem;color:var(--text-dim);margin-top:14px">Gunakan NIK yang terdaftar di menu Management.</p>
+      </div>
+      <div id="registerForm" style="display:none">
+        <div class="form-field"><label>NIK</label><input type="text" id="regNik" placeholder="Masukkan NIK"></div>
+        <div class="form-field"><label>Nama Lengkap</label><input type="text" id="regName" placeholder="Nama lengkap"></div>
+        <button type="button" id="registerBtn" class="btn btn-primary btn-block">✨ Daftar & Masuk</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="mainApp">
+  <div class="topbar">
+    <div class="topbar-brand">
+      <div class="topbar-logo">⚙️</div>
+      <div><h1>FilterGuard</h1><span>Monitoring Filter Mesin Mixing</span></div>
+    </div>
+    <div class="user-box">
+      <div class="user-info">
+        <div class="name" id="currentUserName">-</div>
+        <div class="nik mono" id="currentUserNik">-</div>
+      </div>
+      <div class="avatar" id="userAvatar">?</div>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="logout()">Keluar</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="dashboard">📊 Dashboard</button>
+      <button type="button" class="tab-btn" data-tab="pemakaian">📝 Catat Batch</button>
+      <button type="button" class="tab-btn" data-tab="kedatangan">📥 Kedatangan</button>
+      <button type="button" class="tab-btn" data-tab="penggantian">🔄 Ganti Filter</button>
+      <button type="button" class="tab-btn" data-tab="management" data-protected="true">⚙️ Management</button>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="tab-pane active">
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title"><span class="icon">🎯</span> Status Filter Aktif</div>
+            <div class="card-sub">Umur pakai & stok cadangan per filter</div>
+          </div>
+        </div>
+        <div class="grid-2" id="filterStatusGrid"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div><div class="card-title"><span class="icon">🔄</span> Riwayat Penggantian Terbaru</div></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tanggal</th><th>Filter</th><th>Diganti Oleh</th><th>Stock Setelah</th></tr></thead>
+            <tbody id="riwayatGantiBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div><div class="card-title"><span class="icon">📥</span> Kedatangan Terbaru</div></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tanggal</th><th>Filter</th><th>Jumlah</th><th>Supplier</th><th>Dicatat Oleh</th></tr></thead>
+            <tbody id="riwayatIncomingDash"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- CATAT BATCH -->
+    <div id="pemakaian" class="tab-pane">
+      <div class="card">
+        <div class="card-title"><span class="icon">📝</span> Catat Pemakaian Batch</div>
+        <div class="card-sub" style="margin-bottom:16px">
+          Masukkan batch number yang diproses. <strong>Setiap batch number = 1 batch.</strong> Tidak mengurangi stock.
+        </div>
+        <div class="form-row">
+          <div class="form-field"><label>Tanggal</label><input type="date" id="inputTanggalBatch"></div>
+          <div class="form-field">
+            <label>Filter Aktif</label>
+            <select id="inputFilterBatch"><option value="">-- Pilih Filter --</option></select>
+          </div>
+          <div class="form-field" style="flex:2 1 400px">
+            <label>Batch Number (satu baris = satu batch)</label>
+            <div class="batch-inputs" id="batchInputs"></div>
+            <button type="button" class="btn btn-secondary btn-sm" id="addBatchRowBtn">+ Tambah Batch Number</button>
+          </div>
+          <div class="form-field narrow"><button type="button" class="btn btn-primary" id="simpanBatchBtn">💾 Simpan</button></div>
+        </div>
+        <div class="batch-summary" id="batchSummary">
+          Total batch yang akan dicatat: <strong id="batchCountDisplay">0</strong>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><span class="icon">📋</span> Riwayat Pemakaian Batch</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tanggal</th><th>Filter</th><th>Batch Number</th><th>Dicatat Oleh</th></tr></thead>
+            <tbody id="riwayatBatchBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- KEDATANGAN -->
+    <div id="kedatangan" class="tab-pane">
+      <div class="card">
+        <div class="card-title"><span class="icon">📥</span> Catat Kedatangan Filter Baru</div>
+        <div class="card-sub" style="margin-bottom:16px">
+          Pencatatan filter baru yang datang dari supplier / hasil pembelian. Stock akan <strong>bertambah</strong> secara otomatis.
+        </div>
+        <div class="form-row">
+          <div class="form-field"><label>Tanggal Terima</label><input type="date" id="inputTanggalIncoming"></div>
+          <div class="form-field">
+            <label>Filter</label>
+            <select id="inputFilterIncoming"><option value="">-- Pilih Filter --</option></select>
+          </div>
+          <div class="form-field"><label>Jumlah Masuk</label><input type="number" id="inputQtyIncoming" min="1" value="1"></div>
+          <div class="form-field"><label>Supplier</label><input type="text" id="inputSupplierIncoming" placeholder="PT Sumber Filter"></div>
+          <div class="form-field"><label>Catatan (opsional)</label><input type="text" id="inputCatatanIncoming" placeholder="Keterangan tambahan"></div>
+          <div class="form-field narrow"><button type="button" class="btn btn-incoming" id="simpanIncomingBtn">📥 Simpan Kedatangan</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><span class="icon">📜</span> Log Kedatangan Filter</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tanggal</th><th>Filter</th><th>Jumlah</th><th>Supplier</th><th>Catatan</th><th>Dicatat Oleh</th></tr></thead>
+            <tbody id="riwayatIncomingBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- GANTI FILTER -->
+    <div id="penggantian" class="tab-pane">
+      <div class="card">
+        <div class="card-title"><span class="icon">🔄</span> Catat Penggantian Filter</div>
+        <div class="card-sub" style="margin-bottom:16px">
+          Penggantian akan <strong>mengurangi stock</strong> dan mereset umur pakai filter ke 0.
+        </div>
+        <div class="form-row">
+          <div class="form-field"><label>Tanggal</label><input type="date" id="inputTanggalGanti"></div>
+          <div class="form-field">
+            <label>Filter yang Diganti</label>
+            <select id="inputFilterGanti"><option value="">-- Pilih Filter --</option></select>
+          </div>
+          <div class="form-field"><label>Catatan (opsional)</label><input type="text" id="inputCatatanGanti" placeholder="Alasan / keterangan"></div>
+          <div class="form-field narrow"><button type="button" class="btn btn-success" id="gantiFilterBtn">🔄 Ganti Filter</button></div>
+        </div>
+        <div class="info-note">⚠️ Jika stock 0, filter tidak bisa diganti sampai ada kedatangan filter baru.</div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><span class="icon">📜</span> Log Penggantian Filter</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tanggal</th><th>Filter</th><th>Dicatat Oleh</th><th>Catatan</th></tr></thead>
+            <tbody id="riwayatGantiFullBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- MANAGEMENT -->
+    <div id="management" class="tab-pane">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><span class="icon">🧪</span> Manajemen Filter</div>
+        </div>
+        <div class="form-row" style="margin-bottom:16px">
+          <div class="form-field"><label>Nama Filter</label><input type="text" id="filterNameInput" placeholder="Filter Mixing A"></div>
+          <div class="form-field"><label>Maks. Pemakaian (batch)</label><input type="number" id="filterMaxInput" min="1" value="50"></div>
+          <div class="form-field"><label>Stock Awal</label><input type="number" id="filterStockInput" min="0" value="0"></div>
+          <div class="form-field narrow"><button type="button" class="btn btn-primary" id="addFilterBtn">+ Tambah</button></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nama Filter</th><th>Maks. Batch</th><th>Terpakai</th><th>Stock</th><th>Total Masuk</th><th style="width:160px">Aksi</th></tr></thead>
+            <tbody id="filterTableBody"></tbody>
+          </table>
+        </div>
+        <div class="info-note">
+          📌 Untuk menambah stock filter, gunakan tab <strong>📥 Kedatangan</strong> agar tercatat lengkap dengan supplier.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><span class="icon">👤</span> Manajemen Personil</div>
+        </div>
+        <div class="form-row" style="margin-bottom:16px">
+          <div class="form-field"><label>NIK</label><input type="text" id="personilNikInput" placeholder="NIK personil"></div>
+          <div class="form-field"><label>Nama Personil</label><input type="text" id="personilNameInput" placeholder="Nama lengkap"></div>
+          <div class="form-field narrow"><button type="button" class="btn btn-primary" id="addPersonilBtn">+ Tambah</button></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>NIK</th><th>Nama</th><th style="width:160px">Aksi</th></tr></thead>
+            <tbody id="personilTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast" class="toast"><span class="dot"></span><span id="toastMsg"></span></div>
+
+<div id="modalOverlay" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="modalTitle">Konfirmasi</div>
+      <button type="button" class="modal-close" id="modalClose">×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+/* ==========================================================
+   SAFE STORAGE
+========================================================== */
+const memStore = {};
+const safeStorage = {
+  available: (function(){
+    try { const k='__fg_test__'; localStorage.setItem(k,'1'); localStorage.removeItem(k); return true; }
+    catch(e){ return false; }
+  })(),
+  get(key){
+    if(this.available){ try{ return localStorage.getItem(key); }catch(e){} }
+    return memStore[key] ?? null;
+  },
+  set(key, val){
+    if(this.available){ try{ localStorage.setItem(key,val); return; }catch(e){} }
+    memStore[key] = val;
+  },
+  remove(key){
+    if(this.available){ try{ localStorage.removeItem(key); }catch(e){} }
+    delete memStore[key];
+  }
+};
+
+if(!safeStorage.available){
+  document.addEventListener('DOMContentLoaded', ()=>{
+    document.getElementById('storageBanner').classList.add('show');
+  });
+}
+
+/* ==========================================================
+   MODAL SYSTEM
+========================================================== */
+function openModal({ title, bodyHtml, confirmLabel='OK', confirmClass='btn-primary', cancelLabel='Batal', showCancel=true, onConfirm }){
+  const overlay = document.getElementById('modalOverlay');
+  const body = document.getElementById('modalBody');
+  document.getElementById('modalTitle').textContent = title || 'Konfirmasi';
+  body.innerHTML = bodyHtml || '';
+
+  const actions = document.createElement('div');
+  actions.className = 'modal-actions';
+  let html = '';
+  if(showCancel) html += `<button type="button" class="btn btn-secondary" id="modalCancelBtn">${cancelLabel}</button>`;
+  html += `<button type="button" class="btn ${confirmClass}" id="modalConfirmBtn">${confirmLabel}</button>`;
+  actions.innerHTML = html;
+  body.appendChild(actions);
+
+  overlay.classList.add('show');
+  const close = () => { overlay.classList.remove('show'); };
+
+  document.getElementById('modalConfirmBtn').onclick = () => {
+    const inputs = body.querySelectorAll('[data-modal-input]');
+    const values = {};
+    inputs.forEach(inp => values[inp.dataset.modalInput] = inp.value);
+    close();
+    if(onConfirm) onConfirm(values);
+  };
+  if(showCancel) document.getElementById('modalCancelBtn').onclick = close;
+  document.getElementById('modalClose').onclick = close;
+
+  const keyHandler = (e) => {
+    if(e.key === 'Escape'){ close(); document.removeEventListener('keydown', keyHandler); }
+    if(e.key === 'Enter' && e.target.tagName !== 'TEXTAREA'){
+      e.preventDefault();
+      document.getElementById('modalConfirmBtn').click();
+      document.removeEventListener('keydown', keyHandler);
+    }
+  };
+  document.addEventListener('keydown', keyHandler);
+}
+
+function modalConfirm(title, message, onConfirm, confirmLabel='Ya, Lanjutkan', confirmClass='btn-primary'){
+  openModal({ title, bodyHtml: `<p>${message}</p>`, confirmLabel, confirmClass, onConfirm });
+}
+
+function modalPrompt(title, fields, onConfirm, confirmLabel='Simpan'){
+  const fieldsHtml = fields.map(f => `
+    <div class="modal-field">
+      <label>${escapeHtml(f.label)}</label>
+      <input type="${f.type||'text'}" data-modal-input="${escapeHtml(f.name)}" value="${escapeHtml(f.value ?? '')}" placeholder="${escapeHtml(f.placeholder||'')}" ${f.min!==undefined?`min="${f.min}"`:''}>
+    </div>
+  `).join('');
+  openModal({ title, bodyHtml: fieldsHtml, confirmLabel, confirmClass:'btn-primary', onConfirm });
+}
+
+/* ==========================================================
+   STATE
+========================================================== */
+const LS = {
+  filters:'fg_filters_v6',
+  personils:'fg_personils_v6',
+  batchLog:'fg_batchlog_v6',
+  replaceLog:'fg_replacelog_v6',
+  incomingLog:'fg_incominglog_v6',
+  session:'fg_session_v6'
+};
+
+const ADMIN_PASSWORD = 'admin123';
+
+let filters, personils, batchLog, replaceLog, incomingLog;
+let currentUser = null;
+let adminUnlocked = false;
+
+function saveState(){
+  safeStorage.set(LS.filters, JSON.stringify(filters));
+  safeStorage.set(LS.personils, JSON.stringify(personils));
+  safeStorage.set(LS.batchLog, JSON.stringify(batchLog));
+  safeStorage.set(LS.replaceLog, JSON.stringify(replaceLog));
+  safeStorage.set(LS.incomingLog, JSON.stringify(incomingLog));
+}
+function loadState(){
+  try{
+    const f = safeStorage.get(LS.filters);
+    const p = safeStorage.get(LS.personils);
+    const b = safeStorage.get(LS.batchLog);
+    const r = safeStorage.get(LS.replaceLog);
+    const i = safeStorage.get(LS.incomingLog);
+    if(f) filters = JSON.parse(f);
+    if(p) personils = JSON.parse(p);
+    if(b) batchLog = JSON.parse(b);
+    if(r) replaceLog = JSON.parse(r);
+    if(i) incomingLog = JSON.parse(i);
+  }catch(e){ console.warn(e); }
+}
+
+/* Seed */
+(function seedIfEmpty(){
+  const rawF = safeStorage.get(LS.filters);
+  const rawP = safeStorage.get(LS.personils);
+  const rawB = safeStorage.get(LS.batchLog);
+  const rawR = safeStorage.get(LS.replaceLog);
+  const rawI = safeStorage.get(LS.incomingLog);
+
+  filters = rawF ? JSON.parse(rawF) : [
+    { id:'f1', name:'Filter Mixing A', max:50, stock:8, initialStock:10, usedBatches:32, installedAt:'2025-01-05', totalReceived:10 },
+    { id:'f2', name:'Filter Mixing B', max:40, stock:5, initialStock:8,  usedBatches:38, installedAt:'2025-01-10', totalReceived:8 },
+    { id:'f3', name:'Filter Pre-Mix',   max:30, stock:3, initialStock:5,  usedBatches:12, installedAt:'2025-02-01', totalReceived:5 }
+  ];
+  personils = rawP ? JSON.parse(rawP) : [
+    { id:'p1', nik:'32010101', name:'Budi Santoso' },
+    { id:'p2', nik:'32010102', name:'Siti Rahayu' }
+  ];
+  batchLog = rawB ? JSON.parse(rawB) : [
+    { id:'b1', tanggal:'2025-02-10', filterId:'f1', batchNumbers:['BATCH-101','BATCH-102','BATCH-103'], personilId:'p1' },
+    { id:'b2', tanggal:'2025-02-11', filterId:'f2', batchNumbers:['BATCH-104','BATCH-105'], personilId:'p2' }
+  ];
+  replaceLog = rawR ? JSON.parse(rawR) : [
+    { id:'r1', tanggal:'2025-01-10', filterId:'f2', catatan:'Rutin 40 batch', personilId:'p1', stockAfter:8 },
+    { id:'r2', tanggal:'2025-02-01', filterId:'f3', catatan:'Filter sobek', personilId:'p2', stockAfter:5 }
+  ];
+  incomingLog = rawI ? JSON.parse(rawI) : [
+    { id:'i1', tanggal:'2025-01-05', filterId:'f1', qty:10, supplier:'PT Sumber Filter', catatan:'Pengadaan awal', personilId:'p1', stockAfter:10 },
+    { id:'i2', tanggal:'2025-01-08', filterId:'f2', qty:8,  supplier:'PT Sumber Filter', catatan:'Pengadaan awal', personilId:'p1', stockAfter:8 },
+    { id:'i3', tanggal:'2025-01-30', filterId:'f3', qty:5,  supplier:'CV Mitra Teknik', catatan:'', personilId:'p2', stockAfter:5 }
+  ];
+  saveState();
+})();
+
+/* ==========================================================
+   HELPERS
+========================================================== */
+const uid = (p='id') => p+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
+const todayStr = () => new Date().toISOString().split('T')[0];
+const escapeHtml = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function normalizeBatch(b){
+  if(Array.isArray(b.batchNumbers)) return { batchNumbers: b.batchNumbers, count: b.batchNumbers.length };
+  const arr = [];
+  if(b.batch) arr.push(b.batch);
+  for(let i=1; i < (b.count||0); i++) arr.push(`${b.batch}-${i+1}`);
+  return { batchNumbers: arr, count: arr.length };
+}
+function getBatchCount(b){ return normalizeBatch(b).count; }
+
+function toast(msg, isError=false){
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.toggle('error', isError);
+  t.classList.add('show');
+  clearTimeout(t._tid);
+  t._tid = setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+function getFilterStatus(f){
+  const pct = f.max > 0 ? (f.usedBatches / f.max) * 100 : 0;
+  if(pct >= 100) return { level:'critical', label:'Harus Diganti', pct:100 };
+  if(pct >= 80)  return { level:'warn',     label:'Segera Ganti', pct };
+  return { level:'ok', label:'Normal', pct };
+}
+
+/* ==========================================================
+   AUTH
+========================================================== */
+document.querySelectorAll('.login-tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.login-tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    const mode = tab.dataset.auth;
+    document.getElementById('loginForm').style.display = mode==='login' ? 'block':'none';
+    document.getElementById('registerForm').style.display = mode==='register' ? 'block':'none';
+  });
+});
+
+document.getElementById('loginBtn').addEventListener('click', ()=>{
+  const nik = document.getElementById('loginNik').value.trim();
+  if(!nik){ toast('NIK wajib diisi', true); return; }
+  loadState();
+  const user = personils.find(p => String(p.nik) === String(nik));
+  if(!user){ toast('NIK tidak terdaftar. Silakan registrasi.', true); return; }
+  loginUser(user);
+});
+
+document.getElementById('registerBtn').addEventListener('click', ()=>{
+  const nik = document.getElementById('regNik').value.trim();
+  const name = document.getElementById('regName').value.trim();
+  if(!nik){ toast('NIK wajib diisi', true); return; }
+  if(!name){ toast('Nama wajib diisi', true); return; }
+  loadState();
+  if(personils.some(p => String(p.nik) === String(nik))){ toast('NIK sudah terdaftar. Coba login.', true); return; }
+  const newUser = { id: uid('p'), nik, name };
+  personils.push(newUser);
+  saveState();
+  toast('Registrasi berhasil!');
+  loginUser(newUser);
+});
+
+function loginUser(user){
+  currentUser = user;
+  adminUnlocked = false;
+  safeStorage.set(LS.session, JSON.stringify({ id:user.id }));
+  document.getElementById('currentUserName').textContent = user.name;
+  document.getElementById('currentUserNik').textContent = user.nik;
+  document.getElementById('userAvatar').textContent = (user.name||'?').charAt(0).toUpperCase();
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+  initApp();
+}
+
+function logout(){
+  modalConfirm('Keluar Sistem', 'Yakin ingin keluar?', () => {
+    currentUser = null;
+    adminUnlocked = false;
+    safeStorage.remove(LS.session);
+    document.getElementById('mainApp').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('loginNik').value = '';
+    document.getElementById('regNik').value = '';
+    document.getElementById('regName').value = '';
+  }, 'Ya, Keluar', 'btn-danger');
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  try{
+    const s = safeStorage.get(LS.session);
+    if(s){
+      const sess = JSON.parse(s);
+      loadState();
+      const user = personils.find(p=>p.id === sess.id);
+      if(user) loginUser(user);
+    }
+  }catch(e){ console.warn(e); }
+});
+
+/* ==========================================================
+   RENDER
+========================================================== */
+function initApp(){
+  document.getElementById('inputTanggalBatch').value = todayStr();
+  document.getElementById('inputTanggalGanti').value = todayStr();
+  document.getElementById('inputTanggalIncoming').value = todayStr();
+  renderBatchInputs();
+  renderAll();
+}
+
+function renderAll(){
+  renderStats(); renderFilterStatusGrid(); renderFilterTable();
+  renderPersonilTable(); renderDropdowns();
+  renderRiwayatGanti(); renderRiwayatBatch(); renderRiwayatGantiFull();
+  renderRiwayatIncoming(); renderRiwayatIncomingDash();
+}
+
+function renderStats(){
+  const totalFilters = filters.length;
+  const totalBatch = batchLog.reduce((s,b)=> s + getBatchCount(b), 0);
+  const needReplace = filters.filter(f => f.usedBatches >= f.max).length;
+  const totalStock = filters.reduce((s,f)=>s+f.stock, 0);
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card"><div class="stat-icon">🧪</div><div class="stat-label">Filter Terdaftar</div><div class="stat-value">${totalFilters}<small> item</small></div></div>
+    <div class="stat-card incoming"><div class="stat-icon">📥</div><div class="stat-label">Total Stock Tersedia</div><div class="stat-value">${totalStock}<small> unit</small></div></div>
+    <div class="stat-card success"><div class="stat-icon">📦</div><div class="stat-label">Total Batch Diproses</div><div class="stat-value">${totalBatch}<small> batch</small></div></div>
+    <div class="stat-card warning"><div class="stat-icon">⚠️</div><div class="stat-label">Perlu Diganti</div><div class="stat-value">${needReplace}<small> filter</small></div></div>
+  `;
+}
+
+function renderFilterStatusGrid(){
+  const grid = document.getElementById('filterStatusGrid');
+  if(!filters.length){ grid.innerHTML = `<div class="empty-row" style="grid-column:1/-1">Belum ada filter</div>`; return; }
+  grid.innerHTML = filters.map(f=>{
+    const st = getFilterStatus(f);
+    return `<div class="filter-card">
+      <div class="filter-card-top">
+        <div>
+          <div class="filter-name">${escapeHtml(f.name)}</div>
+          <div class="filter-max">Umur pakai: ${f.usedBatches} / ${f.max} batch</div>
+        </div>
+        <span class="status-badge ${st.level}">${st.label}</span>
+      </div>
+      <div class="progress"><div class="progress-bar ${st.level==='warn'?'warn':st.level==='critical'?'critical':''}" style="width:${Math.min(100,st.pct)}%"></div></div>
+      <div class="progress-meta">
+        <span>${st.pct.toFixed(0)}% terpakai</span>
+        <span>${Math.max(0, f.max - f.usedBatches)} batch tersisa</span>
+      </div>
+      <div class="filter-stock-row"><span>Stock cadangan</span><span class="stock-num">${f.stock} unit</span></div>
+    </div>`;
+  }).join('');
+}
+
+function renderFilterTable(){
+  const tbody = document.getElementById('filterTableBody');
+  if(!filters.length){ tbody.innerHTML = `<tr><td colspan="6" class="empty-row">Belum ada filter</td></tr>`; return; }
+  tbody.innerHTML = filters.map(f=>{
+    const stockClass = f.stock === 0 ? 'critical' : f.stock <= 2 ? 'low' : '';
+    return `<tr>
+      <td><strong>${escapeHtml(f.name)}</strong></td>
+      <td>${f.max} batch</td>
+      <td>${f.usedBatches} / ${f.max}</td>
+      <td><span class="pill-stock ${stockClass}">${f.stock} unit</span></td>
+      <td>${f.totalReceived || 0} unit</td>
+      <td>
+        <button type="button" class="btn btn-secondary btn-xs" onclick="editFilter('${f.id}')">✏️ Edit</button>
+        <button type="button" class="btn btn-danger btn-xs" onclick="deleteFilter('${f.id}')">🗑️ Hapus</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderPersonilTable(){
+  const tbody = document.getElementById('personilTableBody');
+  if(!personils.length){ tbody.innerHTML = `<tr><td colspan="3" class="empty-row">Belum ada personil</td></tr>`; return; }
+  tbody.innerHTML = personils.map(p=>`
+    <tr>
+      <td class="mono">${escapeHtml(p.nik)}</td>
+      <td><strong>${escapeHtml(p.name)}</strong></td>
+      <td>
+        <button type="button" class="btn btn-secondary btn-xs" onclick="editPersonil('${p.id}')">✏️ Edit</button>
+        <button type="button" class="btn btn-danger btn-xs" onclick="deletePersonil('${p.id}')">🗑️ Hapus</button>
+      </td>
+    </tr>`).join('');
+}
+
+function renderDropdowns(){
+  const selBatch = document.getElementById('inputFilterBatch');
+  const selGanti = document.getElementById('inputFilterGanti');
+  const selIn = document.getElementById('inputFilterIncoming');
+  const curB = selBatch.value, curG = selGanti.value, curI = selIn.value;
+
+  selBatch.innerHTML = `<option value="">-- Pilih Filter --</option>` + filters.map(f => {
+    const st = getFilterStatus(f);
+    return `<option value="${f.id}">${escapeHtml(f.name)} (${f.usedBatches}/${f.max} batch${st.level!=='ok'?' ⚠':''})</option>`;
+  }).join('');
+
+  selGanti.innerHTML = `<option value="">-- Pilih Filter --</option>` + filters.map(f =>
+    `<option value="${f.id}" ${f.stock===0?'disabled':''}>${escapeHtml(f.name)} (stock: ${f.stock})${f.stock===0?' — HABIS':''}</option>`
+  ).join('');
+
+  selIn.innerHTML = `<option value="">-- Pilih Filter --</option>` + filters.map(f =>
+    `<option value="${f.id}">${escapeHtml(f.name)} (stock: ${f.stock})</option>`
+  ).join('');
+
+  if(filters.some(f=>f.id===curB)) selBatch.value = curB;
+  if(filters.some(f=>f.id===curG)) selGanti.value = curG;
+  if(filters.some(f=>f.id===curI)) selIn.value = curI;
+}
+
+function renderRiwayatBatch(){
+  const tbody = document.getElementById('riwayatBatchBody');
+  if(!batchLog.length){ tbody.innerHTML = `<tr><td colspan="4" class="empty-row">Belum ada pemakaian batch</td></tr>`; return; }
+  const sorted = [...batchLog].sort((a,b)=> b.tanggal.localeCompare(a.tanggal)).slice(0,20);
+  tbody.innerHTML = sorted.map(b=>{
+    const f = filters.find(x=>x.id===b.filterId);
+    const p = personils.find(x=>x.id===b.personilId);
+    const norm = normalizeBatch(b);
+    const batchHtml = norm.batchNumbers.map(bn => `<span class="badge">${escapeHtml(bn)}</span>`).join(' ');
+    return `<tr>
+      <td>${b.tanggal}</td>
+      <td>${f ? escapeHtml(f.name) : '<span style="color:#dc2626">(dihapus)</span>'}</td>
+      <td>${batchHtml} <span style="color:var(--text-dim);font-size:.8rem;margin-left:6px">(${norm.count} batch)</span></td>
+      <td>${p ? escapeHtml(p.name) : '-'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderRiwayatGanti(){
+  const tbody = document.getElementById('riwayatGantiBody');
+  if(!replaceLog.length){ tbody.innerHTML = `<tr><td colspan="4" class="empty-row">Belum ada penggantian</td></tr>`; return; }
+  const sorted = [...replaceLog].sort((a,b)=> b.tanggal.localeCompare(a.tanggal)).slice(0,10);
+  tbody.innerHTML = sorted.map(r=>{
+    const f = filters.find(x=>x.id===r.filterId);
+    const p = personils.find(x=>x.id===r.personilId);
+    return `<tr>
+      <td>${r.tanggal}</td>
+      <td>${f ? escapeHtml(f.name) : '<span style="color:#dc2626">(dihapus)</span>'}</td>
+      <td>${p ? escapeHtml(p.name) : '-'}</td>
+      <td><strong>${r.stockAfter}</strong> unit</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderRiwayatGantiFull(){
+  const tbody = document.getElementById('riwayatGantiFullBody');
+  if(!replaceLog.length){ tbody.innerHTML = `<tr><td colspan="4" class="empty-row">Belum ada penggantian</td></tr>`; return; }
+  const sorted = [...replaceLog].sort((a,b)=> b.tanggal.localeCompare(a.tanggal));
+  tbody.innerHTML = sorted.map(r=>{
+    const f = filters.find(x=>x.id===r.filterId);
+    const p = personils.find(x=>x.id===r.personilId);
+    return `<tr>
+      <td>${r.tanggal}</td>
+      <td>${f ? escapeHtml(f.name) : '<span style="color:#dc2626">(dihapus)</span>'}</td>
+      <td>${p ? escapeHtml(p.name) : '-'}</td>
+      <td>${escapeHtml(r.catatan || '-')}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderRiwayatIncoming(){
+  const tbody = document.getElementById('riwayatIncomingBody');
+  if(!incomingLog.length){ tbody.innerHTML = `<tr><td colspan="6" class="empty-row">Belum ada kedatangan filter</td></tr>`; return; }
+  const sorted = [...incomingLog].sort((a,b)=> b.tanggal.localeCompare(a.tanggal));
+  tbody.innerHTML = sorted.map(i=>{
+    const f = filters.find(x=>x.id===i.filterId);
+    const p = personils.find(x=>x.id===i.personilId);
+    return `<tr>
+      <td>${i.tanggal}</td>
+      <td>${f ? escapeHtml(f.name) : '<span style="color:#dc2626">(dihapus)</span>'}</td>
+      <td><span class="pill-qty">+${i.qty} unit</span></td>
+      <td>${escapeHtml(i.supplier || '-')}</td>
+      <td>${escapeHtml(i.catatan || '-')}</td>
+      <td>${p ? escapeHtml(p.name) : '-'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderRiwayatIncomingDash(){
+  const tbody = document.getElementById('riwayatIncomingDash');
+  if(!incomingLog.length){ tbody.innerHTML = `<tr><td colspan="5" class="empty-row">Belum ada kedatangan</td></tr>`; return; }
+  const sorted = [...incomingLog].sort((a,b)=> b.tanggal.localeCompare(a.tanggal)).slice(0,5);
+  tbody.innerHTML = sorted.map(i=>{
+    const f = filters.find(x=>x.id===i.filterId);
+    const p = personils.find(x=>x.id===i.personilId);
+    return `<tr>
+      <td>${i.tanggal}</td>
+      <td>${f ? escapeHtml(f.name) : '<span style="color:#dc2626">(dihapus)</span>'}</td>
+      <td><span class="pill-qty">+${i.qty}</span></td>
+      <td>${escapeHtml(i.supplier || '-')}</td>
+      <td>${p ? escapeHtml(p.name) : '-'}</td>
+    </tr>`;
+  }).join('');
+}
+
+/* ==========================================================
+   BATCH INPUT (multi row)
+========================================================== */
+function renderBatchInputs(){
+  const container = document.getElementById('batchInputs');
+  container.innerHTML = '';
+  addBatchRow();
+  updateBatchSummary();
+}
+
+function addBatchRow(value = ''){
+  const container = document.getElementById('batchInputs');
+  const row = document.createElement('div');
+  row.className = 'batch-input-row';
+  row.innerHTML = `
+    <span class="num-badge"></span>
+    <input type="text" class="batch-input" placeholder="BATCH-001" value="${escapeHtml(value)}" style="text-transform:uppercase">
+    <button type="button" class="btn-icon remove-btn" title="Hapus baris">✕</button>
+  `;
+  container.appendChild(row);
+  const input = row.querySelector('.batch-input');
+  input.addEventListener('input', ()=>{
+    input.value = input.value.toUpperCase();
+    updateBatchSummary();
+  });
+  row.querySelector('.remove-btn').addEventListener('click', ()=>{
+    if(container.children.length <= 1){
+      input.value = '';
+    } else {
+      row.remove();
+    }
+    updateRowBadges();
+    updateBatchSummary();
+  });
+  updateRowBadges();
+  input.focus();
+}
+
+function updateRowBadges(){
+  const container = document.getElementById('batchInputs');
+  [...container.children].forEach((row, idx)=>{
+    row.querySelector('.num-badge').textContent = idx + 1;
+  });
+}
+
+function getBatchNumbers(){
+  const inputs = document.querySelectorAll('#batchInputs .batch-input');
+  return [...inputs].map(i => i.value.trim().toUpperCase()).filter(Boolean);
+}
+
+function updateBatchSummary(){
+  const count = getBatchNumbers().length;
+  document.getElementById('batchCountDisplay').textContent = count;
+}
+
+document.getElementById('addBatchRowBtn').addEventListener('click', ()=>{
+  addBatchRow();
+  updateBatchSummary();
+});
+
+/* ==========================================================
+   TAB SWITCH + PASSWORD PROTECTION
+========================================================== */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const targetTab = btn.dataset.tab;
+    const isProtected = btn.dataset.protected === 'true';
+
+    const activate = () => {
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(targetTab).classList.add('active');
+    };
+
+    if(isProtected && !adminUnlocked){
+      modalPrompt('🔒 Akses Management', [
+        { label:'Masukkan password admin', name:'password', type:'password', value:'', placeholder:'Password' }
+      ], (vals)=>{
+        if((vals.password||'') === ADMIN_PASSWORD){
+          adminUnlocked = true;
+          activate();
+          toast('Akses Management diberikan');
+        } else {
+          toast('Password salah!', true);
+        }
+      }, 'Buka');
+      return;
+    }
+
+    activate();
+  });
+});
+
+/* ==========================================================
+   CRUD FILTER
+========================================================== */
+document.getElementById('addFilterBtn').addEventListener('click', ()=>{
+  const name = document.getElementById('filterNameInput').value.trim();
+  const max = parseInt(document.getElementById('filterMaxInput').value, 10);
+  const stock = parseInt(document.getElementById('filterStockInput').value, 10);
+  if(!name){ toast('Nama filter wajib diisi', true); return; }
+  if(isNaN(max) || max < 1){ toast('Maksimal pemakaian minimal 1 batch', true); return; }
+  if(isNaN(stock) || stock < 0){ toast('Stock awal tidak valid', true); return; }
+  if(filters.some(f=>f.name.toLowerCase()===name.toLowerCase())){ toast('Nama filter sudah ada', true); return; }
+  filters.push({ id:uid('f'), name, max, stock, initialStock: stock, usedBatches:0, installedAt: todayStr(), totalReceived: stock });
+  document.getElementById('filterNameInput').value='';
+  document.getElementById('filterMaxInput').value='50';
+  document.getElementById('filterStockInput').value='0';
+  saveState(); renderAll();
+  toast(`Filter "${name}" ditambahkan`);
+});
+
+window.editFilter = function(id){
+  const f = filters.find(x=>x.id===id);
+  if(!f) return;
+  modalPrompt('Edit Filter', [
+    { label:'Nama Filter', name:'name', value:f.name },
+    { label:'Maksimal Pemakaian (batch)', name:'max', type:'number', value:f.max, min:1 },
+    { label:'Umur Pakai Saat Ini (batch)', name:'used', type:'number', value:f.usedBatches, min:0 }
+  ], (vals)=>{
+    const nm = (vals.name||'').trim();
+    const max = parseInt(vals.max, 10);
+    const used = parseInt(vals.used, 10);
+    if(!nm){ toast('Nama tidak boleh kosong', true); return; }
+    if(filters.some(x=>x.id!==id && x.name.toLowerCase()===nm.toLowerCase())){ toast('Nama filter sudah ada', true); return; }
+    if(isNaN(max) || max < 1){ toast('Maksimal tidak valid', true); return; }
+    if(isNaN(used) || used < 0){ toast('Umur pakai tidak valid', true); return; }
+    f.name = nm; f.max = max; f.usedBatches = used;
+    saveState(); renderAll(); toast('Filter diperbarui');
+  });
+};
+
+window.deleteFilter = function(id){
+  const f = filters.find(x=>x.id===id);
+  if(!f) return;
+  const used = batchLog.some(b=>b.filterId===id) || replaceLog.some(r=>r.filterId===id) || incomingLog.some(i=>i.filterId===id);
+  const msg = used
+    ? `Filter "<strong>${escapeHtml(f.name)}</strong>" memiliki riwayat. Semua riwayat terkait juga akan terhapus. Lanjutkan?`
+    : `Hapus filter "<strong>${escapeHtml(f.name)}</strong>"?`;
+  modalConfirm('Hapus Filter', msg, ()=>{
+    batchLog = batchLog.filter(b=>b.filterId!==id);
+    replaceLog = replaceLog.filter(r=>r.filterId!==id);
+    incomingLog = incomingLog.filter(i=>i.filterId!==id);
+    filters = filters.filter(x=>x.id!==id);
+    saveState(); renderAll(); toast('Filter dihapus');
+  }, 'Ya, Hapus', 'btn-danger');
+};
+
+/* ==========================================================
+   CRUD PERSONIL
+========================================================== */
+document.getElementById('addPersonilBtn').addEventListener('click', ()=>{
+  const nik = document.getElementById('personilNikInput').value.trim();
+  const name = document.getElementById('personilNameInput').value.trim();
+  if(!nik){ toast('NIK wajib diisi', true); return; }
+  if(!name){ toast('Nama wajib diisi', true); return; }
+  if(personils.some(p=> String(p.nik) === nik)){ toast('NIK sudah terdaftar', true); return; }
+  personils.push({ id:uid('p'), nik, name });
+  document.getElementById('personilNikInput').value='';
+  document.getElementById('personilNameInput').value='';
+  saveState(); renderAll();
+  toast(`Personil "${name}" ditambahkan`);
+});
+
+window.editPersonil = function(id){
+  const p = personils.find(x=>x.id===id);
+  if(!p) return;
+  modalPrompt('Edit Personil', [
+    { label:'NIK', name:'nik', value:p.nik },
+    { label:'Nama', name:'name', value:p.name }
+  ], (vals)=>{
+    const nik = (vals.nik||'').trim();
+    const name = (vals.name||'').trim();
+    if(!nik){ toast('NIK tidak boleh kosong', true); return; }
+    if(!name){ toast('Nama tidak boleh kosong', true); return; }
+    if(personils.some(x=>x.id!==id && String(x.nik)===nik)){ toast('NIK sudah dipakai', true); return; }
+    p.nik = nik; p.name = name;
+    saveState(); renderAll();
+    if(currentUser && currentUser.id === p.id){
+      document.getElementById('currentUserName').textContent = p.name;
+      document.getElementById('currentUserNik').textContent = p.nik;
+      document.getElementById('userAvatar').textContent = p.name.charAt(0).toUpperCase();
+    }
+    toast('Personil diperbarui');
+  });
+};
+
+window.deletePersonil = function(id){
+  const p = personils.find(x=>x.id===id);
+  if(!p) return;
+  if(currentUser && currentUser.id === id){ toast('Tidak bisa hapus akun yang sedang login', true); return; }
+  const used = batchLog.some(b=>b.personilId===id) || replaceLog.some(r=>r.personilId===id) || incomingLog.some(i=>i.personilId===id);
+  const msg = used
+    ? `Personil "<strong>${escapeHtml(p.name)}</strong>" punya riwayat. Hapus personil + riwayat terkait?`
+    : `Hapus personil "<strong>${escapeHtml(p.name)}</strong>"?`;
+  modalConfirm('Hapus Personil', msg, ()=>{
+    batchLog = batchLog.filter(b=>b.personilId!==id);
+    replaceLog = replaceLog.filter(r=>r.personilId!==id);
+    incomingLog = incomingLog.filter(i=>i.personilId!==id);
+    personils = personils.filter(x=>x.id!==id);
+    saveState(); renderAll(); toast('Personil dihapus');
+  }, 'Ya, Hapus', 'btn-danger');
+};
+
+/* ==========================================================
+   KEDATANGAN FILTER
+========================================================== */
+document.getElementById('simpanIncomingBtn').addEventListener('click', ()=>{
+  const tanggal = document.getElementById('inputTanggalIncoming').value;
+  const filterId = document.getElementById('inputFilterIncoming').value;
+  const qty = parseInt(document.getElementById('inputQtyIncoming').value, 10);
+  const supplier = document.getElementById('inputSupplierIncoming').value.trim();
+  const catatan = document.getElementById('inputCatatanIncoming').value.trim();
+
+  if(!tanggal){ toast('Tanggal wajib diisi', true); return; }
+  if(!filterId){ toast('Pilih filter dulu', true); return; }
+  if(isNaN(qty) || qty < 1){ toast('Jumlah masuk minimal 1', true); return; }
+
+  const f = filters.find(x=>x.id===filterId);
+  if(!f){ toast('Filter tidak ditemukan', true); return; }
+
+  f.stock += qty;
+  f.initialStock += qty;
+  f.totalReceived = (f.totalReceived || 0) + qty;
+
+  incomingLog.push({
+    id: uid('i'), tanggal, filterId, qty, supplier, catatan,
+    personilId: currentUser.id, stockAfter: f.stock
+  });
+
+  document.getElementById('inputQtyIncoming').value='1';
+  document.getElementById('inputSupplierIncoming').value='';
+  document.getElementById('inputCatatanIncoming').value='';
+
+  saveState(); renderAll();
+  toast(`📥 Kedatangan dicatat: +${qty} unit "${f.name}" → stock ${f.stock}`);
+});
+
+/* ==========================================================
+   CATAT BATCH (multi batch number)
+========================================================== */
+document.getElementById('simpanBatchBtn').addEventListener('click', ()=>{
+  const tanggal = document.getElementById('inputTanggalBatch').value;
+  const filterId = document.getElementById('inputFilterBatch').value;
+  const batchNumbers = getBatchNumbers();
+
+  if(!tanggal){ toast('Tanggal wajib diisi', true); return; }
+  if(!filterId){ toast('Pilih filter dulu', true); return; }
+  if(batchNumbers.length === 0){ toast('Minimal 1 batch number wajib diisi', true); return; }
+
+  const uniqueCheck = new Set(batchNumbers);
+  if(uniqueCheck.size !== batchNumbers.length){ toast('Ada batch number duplikat!', true); return; }
+
+  const f = filters.find(x=>x.id===filterId);
+  if(!f){ toast('Filter tidak ditemukan', true); return; }
+
+  const count = batchNumbers.length;
+  f.usedBatches += count;
+
+  batchLog.push({
+    id: uid('b'),
+    tanggal,
+    filterId,
+    batchNumbers: [...batchNumbers],
+    personilId: currentUser.id
+  });
+
+  renderBatchInputs();
+  saveState(); renderAll();
+
+  const st = getFilterStatus(f);
+  if(st.level === 'critical'){
+    toast(`⚠️ ${count} batch dicatat. "${f.name}" sudah mencapai batas! Segera ganti.`, true);
+  } else if(st.level === 'warn'){
+    toast(`${count} batch dicatat. "${f.name}" hampir habis umur pakai.`, false);
+  } else {
+    toast(`${count} batch dicatat → ${f.usedBatches}/${f.max}`);
+  }
+});
+
+/* ==========================================================
+   GANTI FILTER
+========================================================== */
+document.getElementById('gantiFilterBtn').addEventListener('click', ()=>{
+  const tanggal = document.getElementById('inputTanggalGanti').value;
+  const filterId = document.getElementById('inputFilterGanti').value;
+  const catatan = document.getElementById('inputCatatanGanti').value.trim();
+
+  if(!tanggal){ toast('Tanggal wajib diisi', true); return; }
+  if(!filterId){ toast('Pilih filter dulu', true); return; }
+
+  const f = filters.find(x=>x.id===filterId);
+  if(!f){ toast('Filter tidak ditemukan', true); return; }
+  if(f.stock <= 0){ toast(`Stock "${f.name}" habis! Catat kedatangan filter baru dulu.`, true); return; }
+
+  modalConfirm(
+    'Konfirmasi Ganti Filter',
+    `Ganti filter "<strong>${escapeHtml(f.name)}</strong>"?<br><br>Stock: <strong>${f.stock} → ${f.stock-1}</strong> unit<br>Umur pakai: <strong>${f.usedBatches} → 0</strong> batch`,
+    ()=>{
+      f.stock -= 1;
+      f.usedBatches = 0;
+      f.installedAt = tanggal;
+      replaceLog.push({
+        id: uid('r'), tanggal, filterId, catatan,
+        personilId: currentUser.id, stockAfter: f.stock
+      });
+      document.getElementById('inputCatatanGanti').value='';
+      saveState(); renderAll();
+      toast(`Filter "${f.name}" diganti. Stock → ${f.stock} unit.`);
+    },
+    'Ya, Ganti', 'btn-success'
+  );
+});
+</script>
+</body>
+</html>
